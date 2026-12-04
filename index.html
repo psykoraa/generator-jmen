@@ -343,7 +343,7 @@ function draw(){if(busy)return;const c=cur();const el=present(c);
   note(reset?'Všichni přítomní už byli vylosováni – začalo nové kolo.':(n<S.n?`Přítomných je jen ${n}.`:''));renderInfo();renderRoster();renderHist()};
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||el.length<2){fin();return}
  busy=true;$('#draw').disabled=true;note('');let k=0;
- const tick=()=>{if(++k>14){fin();return}const sh=[...el];const pick=[];while(pick.length<n){pick.push(sh.splice(rnd(sh.length),1)[0])}setRes(pick.map(nm),true);setTimeout(tick,30+k*k)};tick();
+ const tick=()=>{if(++k>9){fin();return}const sh=[...el];const pick=[];while(pick.length<n){pick.push(sh.splice(rnd(sh.length),1)[0])}setRes(pick.map(nm),true);setTimeout(tick,25+k*k)};tick();
 }
 function undo(){const c=cur();const h=c.hist.shift();if(!h)return;c.done=h.before;
  h.ids.forEach(id=>{const s=c.students.find(x=>x.id===id);if(s&&s.count>0)s.count--});save();setRes([],false);note('Poslední losování bylo vráceno.');renderAll()}
