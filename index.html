@@ -107,6 +107,11 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .prim{background:var(--blue);color:var(--onb);border-color:var(--blue);font-weight:600}
 .prim:hover{filter:brightness(1.1);border-color:var(--blue)}
 .foot{font-size:13px;color:var(--mut);padding-bottom:28px}
+/* synchronizace */
+.r{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.sy{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+#syst{font-size:14px;color:var(--mut)}#syst.err{color:#c0262d;font-weight:600}#syst.ok{color:var(--blue)}
+#login{min-height:40px;font-size:15px;text-align:center}
 [hidden]{display:none!important}
 @media(max-width:820px){.stage,.body,.two{grid-template-columns:minmax(0,1fr)}.ig{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -115,7 +120,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
 <body>
 <header class="wrap top">
  <div class="l"><h1>Losování</h1><nav id="tabs" aria-label="Třídy"></nav></div>
- <p id="cnt"></p>
+ <div class="r"><p id="cnt"></p><div class="sy"><span id="syst" role="status">Synchronizace se načítá…</span><button id="login" type="button" disabled>Přihlásit se přes Google</button></div></div>
 </header>
 
 <main>
@@ -193,7 +198,13 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <div class="row"><button class="prim" id="isave">Uložit třídu</button><button id="icancel">Zrušit</button><span class="small">Třída se stejným názvem se přepíše novým seznamem.</span></div>
   </div>
  </section>
- <p class="wrap foot">Data tříd se ukládají jen v tomto prohlížeči na tomto počítači.</p>
+ <section class="wrap impb" id="backup">
+  <h2>Záloha do souboru</h2>
+  <p class="help">Všechny třídy, počty vylosování i historii můžeš uložit do souboru <b>.json</b> a kdykoli je z něj obnovit. Obnova přepíše aktuální data v tomto prohlížeči.</p>
+  <div class="row" style="margin-top:16px"><button id="bexp" type="button">Uložit zálohu do souboru</button><label class="small">Obnovit ze zálohy <input type="file" id="bimp" accept=".json,application/json"></label></div>
+  <p class="msg" id="bmsg" role="status"></p>
+ </section>
+ <p class="wrap foot">Data tříd se ukládají v tomto prohlížeči. Po přihlášení přes Google se navíc synchronizují mezi tvými zařízeními (Firebase, EU).</p>
 </main>
 
 <script>/*! SheetJS Community Edition 0.18.5 – Apache-2.0 License */
@@ -288,7 +299,7 @@ function mkClass(name,list){return{id:uid(),name,students:list.map(p=>({id:uid()
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(!S||!Array.isArray(S.classes)||!S.classes.length){S={classes:[],cur:null,mode:'round',order:'fl',n:1,gsize:4};
   const c=mkClass('Ukázková třída',DEMO.map(f=>splitFull(f,'lf')));c.demo=true;S.classes.push(c);S.cur=c.id}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.__onSave)window.__onSave()}
 const cur=()=>S.classes.find(c=>c.id===S.cur)||S.classes[0];
 const nm=s=>(S.order==='fl'?s.first+' '+s.last:s.last+' '+s.first).trim();
 const byName=(a,b)=>(a.last+' '+a.first).localeCompare(b.last+' '+b.first,'cs');
@@ -418,7 +429,89 @@ $('#icancel').addEventListener('click',()=>{pend=null;$('#prev').hidden=true;ims
 load();$('#gsize').value=S.gsize||4;setRes([],false);renderAll();
 if(cur().demo)note('Ukázková třída s vymyšlenými jmény – po nahrání vlastní třídy zmizí.');
 window.__t={parseRows,textRows,splitFull};
+/* ---------- rozhraní pro synchronizaci ---------- */
+const valid=o=>o&&Array.isArray(o.classes)&&o.classes.length&&o.classes.every(c=>c&&Array.isArray(c.students)&&Array.isArray(c.done)&&Array.isArray(c.hist)&&typeof c.name==='string');
+window.__app={
+ get:()=>S,
+ valid,
+ save,
+ apply(o){
+  if(!valid(o))throw new Error('Neplatná data.');
+  try{localStorage.setItem(KEY+'-prev',JSON.stringify(S))}catch(e){}
+  const keep=S&&S.cur;
+  S=Object.assign({mode:'round',order:'fl',n:1,gsize:4},o);
+  if(keep&&S.classes.some(c=>c.id===keep))S.cur=keep;
+  else if(!S.classes.some(c=>c.id===S.cur))S.cur=S.classes[0].id;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  setRes([],false);note('');$('#gout').innerHTML='';$('#gsize').value=S.gsize||4;renderAll()}
+};
+/* ---------- záloha do souboru ---------- */
+const bmsg=(t,c)=>{const m=$('#bmsg');m.textContent=t;m.className='msg '+(c||'')};
+$('#bexp').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({app:'losovani-zaku',v:1,state:S},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='losovani-zaku-zaloha-'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ bmsg('Záloha byla uložena.','ok')});
+$('#bimp').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const o=JSON.parse(await f.text());const st=o&&o.app==='losovani-zaku'?o.state:o;
+  if(!valid(st))throw new Error('Soubor neobsahuje data z Losování žáků.');
+  const n=st.classes.reduce((a,c)=>a+c.students.length,0);
+  if(!window.confirm(`Obnovit ze zálohy: ${st.classes.length} tříd, ${zaku(n)}?\nSoučasná data v tomto prohlížeči budou přepsána.`)){e.target.value='';return}
+  window.__app.apply(st);save();bmsg('Záloha byla obnovena.','ok')
+ }catch(err){bmsg('Obnova se nezdařila: '+err.message,'err')}
+ e.target.value=''});
 }
+</script>
+<script type="module">
+const $=s=>document.querySelector(s);
+const st=(t,c)=>{const e=$('#syst');e.textContent=t;e.className=c||''};
+const cfg={
+  apiKey:"AIzaSyAQZxAtkZLAzYU7iVfh-3SVVycNq_L_krk",
+  authDomain:"generator-jmen.firebaseapp.com",
+  projectId:"generator-jmen",
+  storageBucket:"generator-jmen.firebasestorage.app",
+  messagingSenderId:"725219447627",
+  appId:"1:725219447627:web:1ade84c5738c986dc2cece"
+};
+const V='11.0.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+try{
+ const [{initializeApp},A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ const app=initializeApp(cfg),auth=A.getAuth(app),db=F.getFirestore(app);
+ const App=window.__app;let user=null,ref=null,unsub=null,timer=null,ready=false;
+ const demoOnly=()=>App.get().classes.every(c=>c.demo);
+ const hm=()=>new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'});
+ const fail=e=>st(e&&e.code==='permission-denied'?'Zápis odmítnut – zkontroluj pravidla Firestore a přihlášený účet.':'Synchronizace selhala: '+(e&&e.message||e),'err');
+ async function push(){
+  if(!ready||!user||demoOnly())return;
+  const S=App.get();
+  try{await F.setDoc(ref,{data:JSON.stringify(S),ts:S.ts||Date.now()});st('Uloženo do cloudu '+hm(),'ok')}catch(e){fail(e)}}
+ window.__onSave=()=>{if(!ready||!user)return;st('Ukládám…');clearTimeout(timer);timer=setTimeout(push,800)};
+ const btn=$('#login');btn.disabled=false;
+ btn.addEventListener('click',async()=>{
+  if(user){if(window.confirm('Odhlásit se? Data zůstanou uložená v tomto prohlížeči i v cloudu.'))await A.signOut(auth);return}
+  try{await A.signInWithPopup(auth,new A.GoogleAuthProvider())}
+  catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')st(e.code==='auth/unauthorized-domain'?'Tuto doménu je nutné povolit ve Firebase (Authentication → Settings → Authorized domains).':'Přihlášení se nezdařilo: '+e.message,'err')}});
+ A.onAuthStateChanged(auth,async u=>{
+  user=u;ready=false;if(unsub){unsub();unsub=null}clearTimeout(timer);
+  if(!u){btn.textContent='Přihlásit se přes Google';st('Data jsou jen v tomto prohlížeči.');return}
+  btn.textContent='Odhlásit se';st('Synchronizuji…');
+  ref=F.doc(db,'users',u.uid,'app','state');
+  try{
+   const snap=await F.getDoc(ref);const local=App.get();
+   if(!snap.exists()){ready=true;if(!demoOnly())await push();else st('Přihlášen: '+u.email+'. V cloudu zatím nic není.','ok')}
+   else{
+    const cloud=JSON.parse(snap.data().data);
+    if(!App.valid(cloud))throw new Error('Data v cloudu mají neznámý formát.');
+    if(demoOnly()||(cloud.ts||0)>(local.ts||0)){App.apply(cloud);ready=true;st('Načteno z cloudu '+hm(),'ok')}
+    else{ready=true;if((local.ts||0)>(cloud.ts||0))await push();else st('Synchronizováno '+hm(),'ok')}}
+   unsub=F.onSnapshot(ref,s=>{
+    if(s.metadata.hasPendingWrites||!s.exists())return;
+    try{const d=JSON.parse(s.data().data);if(App.valid(d)&&(d.ts||0)>(App.get().ts||0)){App.apply(d);st('Aktualizováno z jiného zařízení '+hm(),'ok')}}catch(e){}},fail);
+  }catch(e){fail(e)}});
+}catch(e){st('Synchronizace není dostupná (jste offline?). Aplikace funguje s daty v tomto prohlížeči.','err')}
 </script>
 </body>
 </html>
