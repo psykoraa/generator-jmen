@@ -107,6 +107,20 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .prim{background:var(--blue);color:var(--onb);border-color:var(--blue);font-weight:600}
 .prim:hover{filter:brightness(1.1);border-color:var(--blue)}
 .foot{font-size:13px;color:var(--mut);padding-bottom:28px}
+/* části aplikace */
+.vnav{display:flex;flex-wrap:wrap;gap:2px 8px;border-bottom:1px solid var(--line);padding-top:6px}
+.vnav button{border:0;border-bottom:3px solid transparent;min-height:44px;padding:0 12px;font-size:15px;font-weight:500;text-align:center}
+.vnav button:hover{border-bottom-color:var(--soft)}
+.vnav button[aria-current=true]{border-bottom-color:var(--blue);font-weight:700}
+.welc{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;background:var(--bluet);padding:14px 18px;margin-top:20px}
+.welc p{margin:0;flex:1;min-width:220px;font-size:15px}
+.welc button{text-align:center}
+.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;border:2px solid var(--soft);font-size:15px;margin-top:4px}
+.more summary:hover{border-color:var(--ink)}
+.more>div{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+details.sp>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;min-height:44px;font-size:17px}
+details.sp>summary b{font-family:"Space Grotesk",Inter,sans-serif}
+details.sp[open]>summary{margin-bottom:14px}
 /* podskupiny */
 #scopew{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
 #scope{min-height:44px;font-size:15px;width:100%;color:var(--ink)}
@@ -142,8 +156,16 @@ textarea{width:100%;min-height:150px;resize:vertical}
  <div class="r"><p id="cnt"></p><div class="sy"><span id="syst" role="status">Synchronizace se načítá…</span><button id="login" type="button" disabled>Přihlásit se přes Google</button></div></div>
 </header>
 
+<nav class="wrap vnav" id="views" aria-label="Části aplikace">
+ <button type="button" data-v="draw">Losování</button>
+ <button type="button" data-v="subs">Podskupiny</button>
+ <button type="button" data-v="grp">Skupiny a historie</button>
+ <button type="button" data-v="imp">Import a záloha</button>
+</nav>
+<div class="wrap" id="welcome" hidden><div class="welc"><p><b>Toto je ukázková třída</b> s vymyšlenými jmény. Nahraj vlastní třídu exportovanou z Bakalářů nebo vlož seznam jmen.</p><button type="button" class="prim" id="gotoimp">Nahrát vlastní třídu</button></div></div>
+
 <main>
- <section class="wrap stage" id="stage" aria-label="Losování">
+ <section class="wrap stage" id="stage" data-view="draw" aria-label="Losování">
   <div>
    <p id="state"></p>
    <div id="ticket" aria-live="polite"></div>
@@ -156,9 +178,9 @@ textarea{width:100%;min-height:150px;resize:vertical}
   </div>
   <p id="note"></p>
  </section>
- <div class="wrap"><div class="bar" id="barw" role="img" aria-label="Průběh kola"><i id="bar"></i></div></div>
+ <div class="wrap" data-view="draw"><div class="bar" id="barw" role="img" aria-label="Průběh kola"><i id="bar"></i></div></div>
 
- <section class="wrap body">
+ <section class="wrap body" data-view="draw">
   <div>
    <div class="cls">
     <input type="text" id="cname" aria-label="Název třídy (lze přepsat)">
@@ -178,14 +200,14 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <button id="fs">Celá obrazovka</button>
    <p class="lbl">Třída</p>
    <button id="allp">Všichni přítomni</button>
-   <button id="rstc">Vynulovat počty a historii</button>
-   <button id="delc">Smazat třídu</button>
+   <details class="more"><summary>Správa třídy</summary><div><button id="rstc">Vynulovat počty a historii</button>
+   <button id="delc">Smazat třídu</button></div></details>
   </div>
  </section>
 
-<section class="wrap subsec" id="subsec">
+<section class="wrap subsec" id="subsec" data-view="subs">
   <h2>Trvalé podskupiny</h2>
-  <p class="help">Rozděl třídu natrvalo, například na půlené hodiny matematiky nebo na laboratorní práce z fyziky. Podskupiny zůstávají uložené, žáky mezi nimi lze přesouvat a po vytvoření je lze vybrat v poli <b>Losovat z</b> u tlačítka Losovat i pro rozdělení do skupin.</p>
+  <p class="help">Rozděl třídu natrvalo, například na půlené hodiny matematiky nebo na laboratorní práce z fyziky. Podskupiny zůstávají uložené, žáky mezi nimi lze přesouvat a po vytvoření je lze vybrat v poli <b>Losovat z</b> u tlačítka Losovat i pro rozdělení do skupin. Rozdělení otevřeš kliknutím na jeho název, žáka přesuneš výběrem skupiny vpravo od jména.</p>
   <form class="sform" id="sform">
    <label>Název rozdělení<input type="text" id="sname" placeholder="např. Půlená matematika" style="width:min(260px,100%)"></label>
    <label>Počet skupin<input type="number" id="sk" min="2" max="6" value="2" style="width:90px"></label>
@@ -195,7 +217,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
   <div id="subs"></div>
  </section>
 
- <section class="wrap two">
+ <section class="wrap two" data-view="grp">
   <div>
    <h2>Rozdělit do skupin</h2>
    <div class="row"><label>Nejvýš <input type="number" id="gsize" min="2" max="15" value="4" style="width:80px"> žáků ve skupině</label><button class="prim" id="gbtn">Rozdělit přítomné</button><button id="gcopy">Kopírovat</button></div>
@@ -207,7 +229,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
   </div>
  </section>
 
- <section class="wrap impb" id="import">
+ <section class="wrap impb" id="import" data-view="imp">
   <h2>Nahrát třídu z Bakalářů</h2>
   <p class="help">V Bakalářích si vyexportuj seznam žáků třídy do <b>Excelu (.xlsx, .xls)</b> nebo <b>CSV</b> a soubor sem přetáhni. Případně na webu Bakalářů označ tabulku se jmény, zkopíruj ji (Ctrl+C) a vlož do pole vpravo. Aplikace sama najde sloupce <b>Příjmení</b> a <b>Jméno</b> (nebo jeden sloupec s celým jménem) a ostatní údaje ignoruje. Vše zůstává jen v tomto prohlížeči, nikam se nic neodesílá.</p>
   <div class="ig">
@@ -230,7 +252,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <div class="row"><button class="prim" id="isave">Uložit třídu</button><button id="icancel">Zrušit</button><span class="small">Třída se stejným názvem se přepíše novým seznamem.</span></div>
   </div>
  </section>
- <section class="wrap impb" id="backup">
+ <section class="wrap impb" id="backup" data-view="imp">
   <h2>Záloha do souboru</h2>
   <p class="help">Všechny třídy, počty vylosování i historii můžeš uložit do souboru <b>.json</b> a kdykoli je z něj obnovit. Obnova přepíše aktuální data v tomto prohlížeči.</p>
   <div class="row" style="margin-top:16px"><button id="bexp" type="button">Uložit zálohu do souboru</button><label class="small">Obnovit ze zálohy <input type="file" id="bimp" accept=".json,application/json"></label></div>
@@ -336,6 +358,7 @@ const cur=()=>S.classes.find(c=>c.id===S.cur)||S.classes[0];
 const nm=s=>(S.order==='fl'?s.first+' '+s.last:s.last+' '+s.first).trim();
 const byName=(a,b)=>(a.last+' '+a.first).localeCompare(b.last+' '+b.first,'cs');
 const present=c=>c.students.filter(s=>s.present);
+const openSp=new Set();
 const splits=c=>c.splits||(c.splits=[]);
 function scopeOf(c){if(!c.scope)return null;const [a,b]=c.scope.split(':');const sp=splits(c).find(x=>x.id===a);const g=sp&&sp.groups.find(x=>x.id===b);return g?{sp,g}:null}
 const pool=c=>{const sc=scopeOf(c),p=present(c);return sc?p.filter(s=>sc.g.ids.includes(s.id)):p};
@@ -374,8 +397,8 @@ function renderSubs(){const c=cur();const sps=splits(c);
   const cols=sp.groups.map(g=>{const m=g.ids.map(i=>byId.get(i)).filter(Boolean).sort(byName);
    return `<div class="sg"><input type="text" data-k="gname" data-sp="${esc(sp.id)}" data-g="${esc(g.id)}" value="${esc(g.name)}" aria-label="Název skupiny"><p class="small">${zaku(m.length)}</p><ol>${m.map(x=>li(x,g.id)).join('')}</ol></div>`}).join('');
   const ucol=un.length?`<div class="sg un"><h3>Nezařazení</h3><p class="small">${zaku(un.length)}</p><ol>${un.map(x=>li(x,'')).join('')}</ol></div>`:'';
-  return `<div class="sp"><div class="sph"><input type="text" data-k="sname" data-sp="${esc(sp.id)}" value="${esc(sp.name)}" aria-label="Název rozdělení"><button type="button" data-act="shuf" data-sp="${esc(sp.id)}">Znovu náhodně</button><button type="button" data-act="delsp" data-sp="${esc(sp.id)}">Smazat rozdělení</button></div><div class="sgs">${cols}${ucol}</div></div>`}).join(''):'<p class="empty">Zatím žádné rozdělení. Vytvoř první nahoře.</p>'}
-function renderAll(){renderTabs();renderInfo();renderRoster();renderHist();renderSubs()}
+  return `<details class="sp" data-sp="${esc(sp.id)}"${openSp.has(sp.id)?' open':''}><summary><b>${esc(sp.name)}</b><span class="small">${sp.groups.map(g=>esc(g.name)+' ('+g.ids.length+')').join(' · ')}${un.length?' · nezařazeno '+un.length:''}</span></summary><div class="sph"><input type="text" data-k="sname" data-sp="${esc(sp.id)}" value="${esc(sp.name)}" aria-label="Název rozdělení"><button type="button" data-act="shuf" data-sp="${esc(sp.id)}">Znovu náhodně</button><button type="button" data-act="delsp" data-sp="${esc(sp.id)}">Smazat rozdělení</button></div><div class="sgs">${cols}${ucol}</div></details>`}).join(''):'<p class="empty">Zatím žádné rozdělení. Vytvoř první nahoře.</p>'}
+function renderAll(){renderTabs();renderInfo();renderRoster();renderHist();renderSubs();updWelcome()}
 const note=t=>{$('#note').textContent=t};
 
 /* ---------- losování ---------- */
@@ -435,7 +458,7 @@ function saveImport(){if(!pend)return;const name=$('#iname').value.trim()||'Nov�
  if(ex){const key=x=>(x.last+' '+x.first).toLowerCase();const old=new Map();ex.students.forEach(x=>{const k=key(x);if(!old.has(k))old.set(k,[]);old.get(k).push(x.id)});nc.students.forEach(x=>{const a=old.get(key(x));if(a&&a.length)x.id=a.shift()});const ids=new Set(nc.students.map(x=>x.id));splits(ex).forEach(sp=>sp.groups.forEach(g=>g.ids=g.ids.filter(i=>ids.has(i))));Object.assign(ex,{students:nc.students,done:[],hist:[]});S.cur=ex.id}else{S.classes.push(nc);S.cur=nc.id}
  save();imsg(`${ex?'Třída byla aktualizována':'Třída byla uložena'}: ${name} (${zaku(pend.list.length)}).`,'ok');
  pend=null;$('#prev').hidden=true;$('#file').value='';$('#paste').value='';setRes([],false);note('');$('#gout').innerHTML='';renderAll();
- window.scrollTo({top:0,behavior:'auto'})}
+ showView('draw');window.scrollTo({top:0,behavior:'auto'})}
 
 /* ---------- události ---------- */
 $('#draw').addEventListener('click',draw);
@@ -448,7 +471,7 @@ $('#fs').addEventListener('click',()=>{const st=$('#stage');try{if(document.full
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'Zavřít celou obrazovku':'Celá obrazovka'});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,button,[contenteditable]'))return;if(e.key===' '||e.key==='Enter'){e.preventDefault();draw()}});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.imp){$('#import').scrollIntoView({behavior:'smooth'});return}
+ if(b.dataset.imp){showView('imp');window.scrollTo(0,0);return}
  S.cur=b.dataset.cls;save();setRes([],false);note('');$('#gout').innerHTML='';lastGroups=[];renderAll()});
 $('#cname').addEventListener('change',e=>{const v=e.target.value.trim();if(v){cur().name=v;save()}renderTabs();renderInfo()});
 $('#ord').addEventListener('change',e=>{S.order=e.target.value;save();renderRoster();renderHist()});
@@ -483,7 +506,7 @@ $('#sform').addEventListener('submit',e=>{e.preventDefault();const c=cur();
  const k=Math.min(6,Math.max(2,parseInt($('#sk').value)||2));$('#sk').value=k;
  const name=$('#sname').value.trim()||('Rozdělení '+(splits(c).length+1));
  const ids=$('#sinit').value==='rnd'?randGroups(c,k):Array.from({length:k},()=>[]);
- splits(c).push({id:uid(),name,groups:ids.map((x,i)=>({id:uid(),name:'Skupina '+String.fromCharCode(65+i),ids:x}))});
+ const nid=uid();openSp.add(nid);splits(c).push({id:nid,name,groups:ids.map((x,i)=>({id:uid(),name:'Skupina '+String.fromCharCode(65+i),ids:x}))});
  $('#sname').value='';save();renderSubs();renderInfo()});
 $('#subs').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;
  const c=cur();const sp=splits(c).find(x=>x.id===t.dataset.sp);if(!sp)return;const v=t.value.trim();
@@ -496,8 +519,19 @@ $('#subs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
  else if(b.dataset.act==='delsp')confirm2(b,'Opravdu smazat?',()=>{c.splits=splits(c).filter(x=>x.id!==sp.id);save();renderSubs();renderInfo()})});
 $('#scope').addEventListener('change',e=>{cur().scope=e.target.value;save();setRes([],false);note('');renderInfo();renderRoster()});
 
-load();$('#gsize').value=S.gsize||4;setRes([],false);renderAll();
-if(cur().demo)note('Ukázková třída s vymyšlenými jmény – po nahrání vlastní třídy zmizí.');
+/* ---------- části aplikace ---------- */
+let view='draw';
+function updWelcome(){$('#welcome').hidden=!(cur().demo&&view==='draw')}
+function showView(v){view=v;
+ document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ updWelcome()}
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){showView(b.dataset.v);window.scrollTo(0,0)}});
+$('#gotoimp').addEventListener('click',()=>{showView('imp');window.scrollTo(0,0)});
+$('#subs').addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.dataset.sp){d.open?openSp.add(d.dataset.sp):openSp.delete(d.dataset.sp)}},true);
+
+load();$('#gsize').value=S.gsize||4;setRes([],false);renderAll();showView('draw');
+
 window.__t={parseRows,textRows,splitFull};
 /* ---------- rozhraní pro synchronizaci ---------- */
 const valid=o=>o&&Array.isArray(o.classes)&&o.classes.length&&o.classes.every(c=>c&&Array.isArray(c.students)&&Array.isArray(c.done)&&Array.isArray(c.hist)&&typeof c.name==='string');
