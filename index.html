@@ -107,6 +107,25 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .prim{background:var(--blue);color:var(--onb);border-color:var(--blue);font-weight:600}
 .prim:hover{filter:brightness(1.1);border-color:var(--blue)}
 .foot{font-size:13px;color:var(--mut);padding-bottom:28px}
+/* podskupiny */
+#scopew{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+#scope{min-height:44px;font-size:15px;width:100%;color:var(--ink)}
+.subsec{border-top:2px solid var(--ink);padding-block:28px 40px;display:flex;flex-direction:column;gap:18px}
+.sform{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.sform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.sform button{text-align:center}
+#subs{display:flex;flex-direction:column;gap:18px}
+.sp{border:2px solid var(--soft);padding:16px;display:flex;flex-direction:column;gap:14px}
+.sph{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sph input{font:700 18px "Space Grotesk",Inter,sans-serif;flex:1;min-width:160px}
+.sph button{text-align:center;min-height:40px}
+.sgs{display:grid;gap:16px 24px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.sg{border-top:3px solid var(--blue);padding-top:8px}
+.sg.un{border-top-color:var(--soft)}
+.sg input{width:100%;font-weight:600;min-height:36px;padding:2px 6px}
+.sg ol{margin:6px 0 0;padding:0;list-style:none}
+.sg li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);min-height:36px;font-size:15px}
+.sg li select{min-height:30px;font-size:13px;padding:0 4px;max-width:46%}
 /* synchronizace */
 .r{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
 .sy{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
@@ -133,6 +152,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <button id="draw">Losovat</button>
    <p class="k">nebo mezerník</p>
    <div class="step" aria-label="Počet losovaných žáků"><button id="nm" aria-label="Méně">−</button><output id="nv">1</output><button id="np" aria-label="Více">+</button><span>naráz</span></div>
+   <label id="scopew" hidden>Losovat z<select id="scope"></select></label>
   </div>
   <p id="note"></p>
  </section>
@@ -161,6 +181,18 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <button id="rstc">Vynulovat počty a historii</button>
    <button id="delc">Smazat třídu</button>
   </div>
+ </section>
+
+<section class="wrap subsec" id="subsec">
+  <h2>Trvalé podskupiny</h2>
+  <p class="help">Rozděl třídu natrvalo, například na půlené hodiny matematiky nebo na laboratorní práce z fyziky. Podskupiny zůstávají uložené, žáky mezi nimi lze přesouvat a po vytvoření je lze vybrat v poli <b>Losovat z</b> u tlačítka Losovat i pro rozdělení do skupin.</p>
+  <form class="sform" id="sform">
+   <label>Název rozdělení<input type="text" id="sname" placeholder="např. Půlená matematika" style="width:min(260px,100%)"></label>
+   <label>Počet skupin<input type="number" id="sk" min="2" max="6" value="2" style="width:90px"></label>
+   <label>Rozdělení<select id="sinit"><option value="rnd">Náhodně a vyrovnaně</option><option value="man">Prázdné, rozdělím ručně</option></select></label>
+   <button class="prim" type="submit">Vytvořit rozdělení</button>
+  </form>
+  <div id="subs"></div>
  </section>
 
  <section class="wrap two">
@@ -304,6 +336,9 @@ const cur=()=>S.classes.find(c=>c.id===S.cur)||S.classes[0];
 const nm=s=>(S.order==='fl'?s.first+' '+s.last:s.last+' '+s.first).trim();
 const byName=(a,b)=>(a.last+' '+a.first).localeCompare(b.last+' '+b.first,'cs');
 const present=c=>c.students.filter(s=>s.present);
+const splits=c=>c.splits||(c.splits=[]);
+function scopeOf(c){if(!c.scope)return null;const [a,b]=c.scope.split(':');const sp=splits(c).find(x=>x.id===a);const g=sp&&sp.groups.find(x=>x.id===b);return g?{sp,g}:null}
+const pool=c=>{const sc=scopeOf(c),p=present(c);return sc?p.filter(s=>sc.g.ids.includes(s.id)):p};
 
 /* ---------- vykreslení ---------- */
 function setRes(names,spin){
@@ -315,9 +350,9 @@ function setRes(names,spin){
 }
 function renderTabs(){const c=cur();
  $('#tabs').innerHTML=S.classes.map(k=>`<button type="button" data-cls="${esc(k.id)}" aria-current="${k.id===c.id}">${esc(k.name)}</button>`).join('')+'<button type="button" class="imp" data-imp="1">+ Nahrát třídu</button>'}
-function renderInfo(){const c=cur();const p=present(c);const d=p.filter(s=>c.done.includes(s.id)).length;
- $('#cnt').textContent=`Přítomno ${p.length} z ${c.students.length}`;
- $('#state').textContent=S.mode==='round'?`V tomto kole vylosováno ${d} z ${p.length}`:'Úplně náhodně – kdokoli může přijít na řadu znovu';
+function renderInfo(){const c=cur();const P=present(c);const p=pool(c);const sc=scopeOf(c);const lab=sc?` · ${sc.sp.name}: ${sc.g.name}`:'';const d=p.filter(s=>c.done.includes(s.id)).length;
+ $('#cnt').textContent=`Přítomno ${P.length} z ${c.students.length}`;
+ $('#state').textContent=S.mode==='round'?`V tomto kole vylosováno ${d} z ${p.length}${lab}`:'Úplně náhodně – kdokoli může přijít na řadu znovu'+lab;
  $('#barw').hidden=S.mode!=='round';$('#bar').style.width=(p.length?Math.round(d/p.length*100):0)+'%';
  $('#nv').textContent=S.n;$('#undo').disabled=!c.hist.length;
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
@@ -326,16 +361,30 @@ function renderRoster(){const c=cur();const st=[...c.students].sort(byName);
  $('#list').innerHTML=st.length?st.map((s,i)=>`<li class="${S.mode==='round'&&c.done.includes(s.id)?'done':''} ${s.present?'':'abs'}"><span class="no">${i+1}</span><label><input type="checkbox" data-p="${esc(s.id)}"${s.present?' checked':''}><span class="nm">${esc(nm(s))}</span></label><b title="Kolikrát vylosován">${s.count}×</b><button class="x" type="button" data-del="${esc(s.id)}" aria-label="Odebrat ${esc(nm(s))}">×</button></li>`).join(''):'<li class="empty">Třída je prázdná. Nahraj seznam níže nebo přidej žáky ručně.</li>'}
 function renderHist(){const c=cur();const f=new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
  $('#hist').innerHTML=c.hist.length?c.hist.map(h=>`<li><time>${esc(f.format(new Date(h.t)))}</time><span>${h.ids.map(id=>{const s=c.students.find(x=>x.id===id);return esc(s?nm(s):'(odebraný žák)')}).join(', ')}</span></li>`).join(''):'<li class="empty">Zatím nikdo nebyl vylosován.</li>'}
-function renderAll(){renderTabs();renderInfo();renderRoster();renderHist()}
+function renderSubs(){const c=cur();const sps=splits(c);
+ const sel=$('#scope');let h='<option value="">Celá třída</option>';
+ sps.forEach(sp=>{h+=`<optgroup label="${esc(sp.name)}">`+sp.groups.map(g=>`<option value="${esc(sp.id+':'+g.id)}">${esc(g.name)} (${g.ids.length})</option>`).join('')+'</optgroup>'});
+ sel.innerHTML=h;sel.value=scopeOf(c)?c.scope:'';$('#scopew').hidden=!sps.length;
+ const byId=new Map(c.students.map(x=>[x.id,x]));
+ $('#subs').innerHTML=sps.length?sps.map(sp=>{
+  const asg=new Set(sp.groups.flatMap(g=>g.ids));
+  const un=c.students.filter(x=>!asg.has(x.id)).sort(byName);
+  const opts=cv=>'<option value="">— nezařazen —</option>'+sp.groups.map(g=>`<option value="${esc(g.id)}"${g.id===cv?' selected':''}>${esc(g.name)}</option>`).join('');
+  const li=(x,cv)=>`<li><span>${esc(nm(x))}</span><select data-k="mv" data-sp="${esc(sp.id)}" data-st="${esc(x.id)}" aria-label="Skupina: ${esc(nm(x))}">${opts(cv)}</select></li>`;
+  const cols=sp.groups.map(g=>{const m=g.ids.map(i=>byId.get(i)).filter(Boolean).sort(byName);
+   return `<div class="sg"><input type="text" data-k="gname" data-sp="${esc(sp.id)}" data-g="${esc(g.id)}" value="${esc(g.name)}" aria-label="Název skupiny"><p class="small">${zaku(m.length)}</p><ol>${m.map(x=>li(x,g.id)).join('')}</ol></div>`}).join('');
+  const ucol=un.length?`<div class="sg un"><h3>Nezařazení</h3><p class="small">${zaku(un.length)}</p><ol>${un.map(x=>li(x,'')).join('')}</ol></div>`:'';
+  return `<div class="sp"><div class="sph"><input type="text" data-k="sname" data-sp="${esc(sp.id)}" value="${esc(sp.name)}" aria-label="Název rozdělení"><button type="button" data-act="shuf" data-sp="${esc(sp.id)}">Znovu náhodně</button><button type="button" data-act="delsp" data-sp="${esc(sp.id)}">Smazat rozdělení</button></div><div class="sgs">${cols}${ucol}</div></div>`}).join(''):'<p class="empty">Zatím žádné rozdělení. Vytvoř první nahoře.</p>'}
+function renderAll(){renderTabs();renderInfo();renderRoster();renderHist();renderSubs()}
 const note=t=>{$('#note').textContent=t};
 
 /* ---------- losování ---------- */
 let busy=false;
-function draw(){if(busy)return;const c=cur();const el=present(c);
- if(!el.length){setRes([],false);note('Nikdo není označen jako přítomný.');return}
+function draw(){if(busy)return;const c=cur();const el=pool(c);
+ if(!el.length){setRes([],false);note(scopeOf(c)?'V této podskupině nikdo není přítomen.':'Nikdo není označen jako přítomný.');return}
  const n=Math.min(S.n,el.length),before=[...c.done],res=[];let reset=false;
  while(res.length<n){const cand=el.filter(s=>!res.includes(s)&&(S.mode==='free'||!c.done.includes(s.id)));
-  if(!cand.length){c.done=[];reset=true;continue}
+  if(!cand.length){c.done=c.done.filter(id=>!el.some(s=>s.id===id));reset=true;continue}
   const s=cand[rnd(cand.length)];res.push(s);if(S.mode==='round')c.done.push(s.id)}
  res.forEach(s=>s.count++);
  c.hist.unshift({t:Date.now(),ids:res.map(s=>s.id),before});c.hist=c.hist.slice(0,80);save();
@@ -353,7 +402,7 @@ function disarm(btn){if(btn.dataset.old){btn.textContent=btn.dataset.old}delete 
 
 /* ---------- skupiny ---------- */
 let lastGroups=[];
-function groups(){const c=cur();const p=present(c);const k=Math.min(15,Math.max(2,parseInt($('#gsize').value)||4));$('#gsize').value=k;S.gsize=k;save();
+function groups(){const c=cur();const p=pool(c);const k=Math.min(15,Math.max(2,parseInt($('#gsize').value)||4));$('#gsize').value=k;S.gsize=k;save();
  if(p.length<2){$('#gout').innerHTML='<p class="empty">Na skupiny jsou potřeba aspoň dva přítomní žáci.</p>';return}
  const a=[...p];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
  const g=Math.ceil(a.length/k);const G=Array.from({length:g},()=>[]);a.forEach((s,i)=>G[i%g].push(s));G.forEach(x=>x.sort(byName));lastGroups=G;
@@ -383,7 +432,7 @@ async function readFile(f){if(!f)return;const ext=f.name.split('.').pop().toLowe
 function saveImport(){if(!pend)return;const name=$('#iname').value.trim()||'Nová třída';
  S.classes=S.classes.filter(k=>!k.demo);
  const ex=S.classes.find(k=>k.name.toLowerCase()===name.toLowerCase());const nc=mkClass(name,pend.list);
- if(ex){Object.assign(ex,{students:nc.students,done:[],hist:[]});S.cur=ex.id}else{S.classes.push(nc);S.cur=nc.id}
+ if(ex){const key=x=>(x.last+' '+x.first).toLowerCase();const old=new Map();ex.students.forEach(x=>{const k=key(x);if(!old.has(k))old.set(k,[]);old.get(k).push(x.id)});nc.students.forEach(x=>{const a=old.get(key(x));if(a&&a.length)x.id=a.shift()});const ids=new Set(nc.students.map(x=>x.id));splits(ex).forEach(sp=>sp.groups.forEach(g=>g.ids=g.ids.filter(i=>ids.has(i))));Object.assign(ex,{students:nc.students,done:[],hist:[]});S.cur=ex.id}else{S.classes.push(nc);S.cur=nc.id}
  save();imsg(`${ex?'Třída byla aktualizována':'Třída byla uložena'}: ${name} (${zaku(pend.list.length)}).`,'ok');
  pend=null;$('#prev').hidden=true;$('#file').value='';$('#paste').value='';setRes([],false);note('');$('#gout').innerHTML='';renderAll();
  window.scrollTo({top:0,behavior:'auto'})}
@@ -392,7 +441,7 @@ function saveImport(){if(!pend)return;const name=$('#iname').value.trim()||'Nov�
 $('#draw').addEventListener('click',draw);
 $('#undo').addEventListener('click',undo);
 $('#nm').addEventListener('click',()=>{S.n=Math.max(1,S.n-1);save();renderInfo()});
-$('#np').addEventListener('click',()=>{S.n=Math.min(Math.max(1,present(cur()).length),S.n+1);save();renderInfo()});
+$('#np').addEventListener('click',()=>{S.n=Math.min(Math.max(1,pool(cur()).length),S.n+1);save();renderInfo()});
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;save();renderInfo();renderRoster()}));
 const fsFail=()=>note('Celou obrazovku tady prohlížeč nepovolil. Zkus klávesu F11.');
 $('#fs').addEventListener('click',()=>{const st=$('#stage');try{if(document.fullscreenElement)document.exitFullscreen();else{const p=st.requestFullscreen&&st.requestFullscreen();if(p&&p.catch)p.catch(fsFail);else if(!p)fsFail()}}catch(e){fsFail()}});
@@ -404,7 +453,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#cname').addEventListener('change',e=>{const v=e.target.value.trim();if(v){cur().name=v;save()}renderTabs();renderInfo()});
 $('#ord').addEventListener('change',e=>{S.order=e.target.value;save();renderRoster();renderHist()});
 $('#list').addEventListener('change',e=>{const id=e.target.dataset.p;if(!id)return;const s=cur().students.find(x=>x.id===id);if(s){s.present=e.target.checked;save();renderInfo();renderRoster()}});
-$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;confirm2(b,'Odebrat?',()=>{const c=cur();c.students=c.students.filter(s=>s.id!==b.dataset.del);c.done=c.done.filter(id=>id!==b.dataset.del);save();renderAll()})});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;confirm2(b,'Odebrat?',()=>{const c=cur();c.students=c.students.filter(s=>s.id!==b.dataset.del);c.done=c.done.filter(id=>id!==b.dataset.del);splits(c).forEach(sp=>sp.groups.forEach(g=>g.ids=g.ids.filter(i=>i!==b.dataset.del)));save();renderAll()})});
 $('#allp').addEventListener('click',()=>{cur().students.forEach(s=>s.present=true);save();renderInfo();renderRoster()});
 $('#newr').addEventListener('click',()=>{cur().done=[];save();note('Začíná nové kolo.');renderInfo();renderRoster()});
 $('#rstc').addEventListener('click',e=>{const b=e.currentTarget;confirm2(b,'Opravdu vynulovat?',()=>{const c=cur();c.students.forEach(s=>s.count=0);c.done=[];c.hist=[];save();disarm(b);renderAll()})});
@@ -425,6 +474,27 @@ $('#ford').addEventListener('change',()=>{if(pend)preview(pend.sets,pend.fname)}
 $('#iname').addEventListener('input',e=>{e.target.dataset.touched='1'});
 $('#isave').addEventListener('click',saveImport);
 $('#icancel').addEventListener('click',()=>{pend=null;$('#prev').hidden=true;imsg('')});
+
+/* ---------- podskupiny ---------- */
+function randGroups(c,k){const a=[...c.students];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ const G=Array.from({length:k},()=>[]);a.forEach((x,i)=>G[i%k].push(x.id));return G}
+$('#sform').addEventListener('submit',e=>{e.preventDefault();const c=cur();
+ if(!c.students.length){note('Ve třídě nejsou žádní žáci.');return}
+ const k=Math.min(6,Math.max(2,parseInt($('#sk').value)||2));$('#sk').value=k;
+ const name=$('#sname').value.trim()||('Rozdělení '+(splits(c).length+1));
+ const ids=$('#sinit').value==='rnd'?randGroups(c,k):Array.from({length:k},()=>[]);
+ splits(c).push({id:uid(),name,groups:ids.map((x,i)=>({id:uid(),name:'Skupina '+String.fromCharCode(65+i),ids:x}))});
+ $('#sname').value='';save();renderSubs();renderInfo()});
+$('#subs').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;
+ const c=cur();const sp=splits(c).find(x=>x.id===t.dataset.sp);if(!sp)return;const v=t.value.trim();
+ if(k==='sname'){if(v)sp.name=v}
+ else if(k==='gname'){const g=sp.groups.find(x=>x.id===t.dataset.g);if(g&&v)g.name=v}
+ else if(k==='mv'){sp.groups.forEach(g=>g.ids=g.ids.filter(i=>i!==t.dataset.st));const g=sp.groups.find(x=>x.id===t.value);if(g)g.ids.push(t.dataset.st)}
+ save();renderSubs();renderInfo()});
+$('#subs').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=cur();const sp=splits(c).find(x=>x.id===b.dataset.sp);if(!sp)return;
+ if(b.dataset.act==='shuf')confirm2(b,'Opravdu znovu rozdělit?',()=>{const G=randGroups(c,sp.groups.length);sp.groups.forEach((g,i)=>g.ids=G[i]);save();renderSubs();renderInfo()});
+ else if(b.dataset.act==='delsp')confirm2(b,'Opravdu smazat?',()=>{c.splits=splits(c).filter(x=>x.id!==sp.id);save();renderSubs();renderInfo()})});
+$('#scope').addEventListener('change',e=>{cur().scope=e.target.value;save();setRes([],false);note('');renderInfo();renderRoster()});
 
 load();$('#gsize').value=S.gsize||4;setRes([],false);renderAll();
 if(cur().demo)note('Ukázková třída s vymyšlenými jmény – po nahrání vlastní třídy zmizí.');
